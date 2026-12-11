@@ -1,21 +1,3 @@
-/* ============================================================
- * FILE        : main.cpp
- * MODUL       : Program Utama
- * DESKRIPSI   : Entry point aplikasi Job Portal and Applicant
- *               Management System. Mengelola menu utama dan
- *               mengintegrasikan seluruh modul ADT.
- * DIBUAT OLEH : [ESTEDEH]
- *
- * ATURAN:
- * - Tidak boleh menggunakan break atau return di dalam perulangan.
- * - Tidak boleh menggunakan variabel global.
- * - Semua struktur data dideklarasikan di main() dan dioper
- *   ke subprogram melalui parameter.
- * - Tanggung jawab sinkronisasi antara ListPelamar dan BSTTree
- *   berada pada pengelola sistem (main.cpp), bukan di dalam
- *   InsertBST/DeleteBST atau InsertLastPelamar/DeletePelamarById.
- * ============================================================ */
-
 #include <stdio.h>
 #include <string.h>
 #include "applicant.h"
@@ -23,17 +5,6 @@
 #include "application.h"
 #include "bst.h"
 
-/* ============================================================
- * PROTOTYPE SUBPROGRAM MENU
- * (Didefinisikan di bawah main, dipanggil dari menu utama)
- * ============================================================ */
-
-/* Menu: Kelola Pelamar
- * I.S.: LP dan T terdefinisi.
- * F.S.: Operasi pengelolaan pelamar dijalankan sesuai pilihan;
- *       penghapusan pelamar selalu didahului pembersihan seluruh relasinya,
- *       dan sinkronisasi data antara LP (ListPelamar) dan T (BSTTree)
- *       tetap terjaga pada setiap operasi tambah dan hapus pelamar. */
 void menuKelolaPelamar(ListPelamar &LP, BSTTree &T);
 
 /* Menu: Kelola Lowongan
