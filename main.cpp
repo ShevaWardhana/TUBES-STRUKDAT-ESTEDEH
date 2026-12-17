@@ -4,51 +4,40 @@
 
 void menuKelolaPelamar(ListPelamar &LP, BSTTree &T);
 
-/* Menu: Kelola Lowongan
- * I.S.: LL dan LP terdefinisi.
+/* I.S.: LL dan LP terdefinisi.
  * F.S.: Operasi pengelolaan lowongan dijalankan sesuai pilihan;
  *       penghapusan lowongan hanya dilakukan setelah relasi terkait
  *       di LP dibersihkan terlebih dahulu. */
 void menuKelolaLowongan(ListLowongan &LL, ListPelamar &LP);
 
-/* Menu: Kelola Lamaran
- * I.S.: LP dan LL terdefinisi.
+/* I.S.: LP dan LL terdefinisi.
  * F.S.: Operasi pengelolaan lamaran dijalankan sesuai pilihan. */
 void menuKelolaLamaran(ListPelamar &LP, ListLowongan &LL);
 
-/* Menu: Pencarian BST
- * I.S.: T terdefinisi.
+/* I.S.: T terdefinisi.
  * F.S.: Hasil pencarian ditampilkan sesuai pilihan. */
 void menuPencarian(BSTTree T);
 
-/* Mencetak header/judul program ke layar.
- * I.S.: -
+/* I.S.: -
  * F.S.: Header program tercetak di layar. */
 void printHeader();
 
-/* Mencetak menu utama ke layar.
- * I.S.: -
+/* I.S.: -
  * F.S.: Pilihan menu utama tercetak. */
 void printMenuUtama();
 
-/* ============================================================
- * MAIN PROGRAM
- * ============================================================ */
 int main() {
-    /* Deklarasi semua struktur data utama */
     ListPelamar  LP;    /* Daftar semua pelamar (Singly LL)   */
     ListLowongan LL;    /* Daftar semua lowongan (Singly LL)  */
     BSTTree      T;     /* BST untuk pencarian pelamar        */
 
-    /* Inisialisasi semua struktur */
     CreateListPelamar(LP);
     CreateListLowongan(LL);
     CreateBST(T);
 
     int pilihan = -1;
 
-    /* Loop menu utama
-     * I.S.: Semua struktur sudah diinisialisasi.
+    /* I.S.: Semua struktur sudah diinisialisasi.
      * F.S.: Program berjalan sampai pengguna memilih keluar. */
     do {
         printHeader();
@@ -78,26 +67,23 @@ int main() {
     return 0;
 }
 
-/* ============================================================
- * IMPLEMENTASI MODUL 1 — ADT LIST PELAMAR (A1–A6)
- * (Dipindahkan dari applicant.cpp)
- * ============================================================ */
+/* ADT List Pelamar (Singly Linked List) */
 
-/* -- A1 --
+/* A1
  * I.S.: L sembarang.
  * F.S.: L.First = NULL; list siap digunakan. */
 void CreateListPelamar(ListPelamar &L) {
     L.First = NULL;
 }
 
-/* -- A2 --
+/* A2
  * I.S.: L terdefinisi.
  * F.S.: Mengembalikan true jika L.First = NULL. */
 bool IsEmptyPelamar(ListPelamar L) {
     return (L.First == NULL);
 }
 
-/* -- A3 — INSERT LAST --
+/* A3 - INSERT LAST
  * I.S.: L terdefinisi; data valid.
  * F.S.: Node baru ditambahkan di akhir L. */
 void InsertLastPelamar(ListPelamar &L, InfotypePelamar data) {
@@ -117,7 +103,7 @@ void InsertLastPelamar(ListPelamar &L, InfotypePelamar data) {
     }
 }
 
-/* -- A4 --
+/* A4
  * I.S.: L tidak kosong; ada node dengan id_pelamar == id[];
  *       seluruh relasi milik pelamar ini SUDAH dibersihkan
  *       terlebih dahulu melalui DeleteAllRelasi(P).
@@ -143,7 +129,7 @@ void DeletePelamarById(ListPelamar &L, char id[], InfotypePelamar &out) {
     }
 }
 
-/* -- A5 --
+/* A5
  * I.S.: L terdefinisi.
  * F.S.: Semua elemen L dicetak; L tidak berubah. */
 void PrintListPelamar(ListPelamar L) {
@@ -163,7 +149,7 @@ void PrintListPelamar(ListPelamar L) {
     }
 }
 
-/* -- A6 --
+/* A6
  * I.S.: L terdefinisi.
  * F.S.: Mengembalikan pointer ke node dengan id, atau NULL. */
 AdrPelamar FindPelamarById(ListPelamar L, char id[]) {
@@ -181,26 +167,23 @@ AdrPelamar FindPelamarById(ListPelamar L, char id[]) {
     return hasil;
 }
 
-/* ============================================================
- * IMPLEMENTASI MODUL 2 — ADT LIST LOWONGAN PEKERJAAN (J1–J6)
- * (Dipindahkan dari jobvacancy.cpp)
- * ============================================================ */
+/* ADT List Lowongan (Singly Linked List) */
 
-/* -- J1 --
+/* J1
  * I.S.: L sembarang.
  * F.S.: L.First = NULL; list siap digunakan. */
 void CreateListLowongan(ListLowongan &L) {
     L.First = NULL;
 }
 
-/* -- J2 --
+/* J2
  * I.S.: L terdefinisi.
  * F.S.: Mengembalikan true jika L.First = NULL. */
 bool IsEmptyLowongan(ListLowongan L) {
     return (L.First == NULL);
 }
 
-/* -- J3 — INSERT FIRST --
+/* J3 - INSERT FIRST
  * I.S.: L terdefinisi; data valid.
  * F.S.: Node baru ditambahkan di AWAL L. */
 void InsertFirstLowongan(ListLowongan &L, InfotypeLowongan data) {
@@ -210,7 +193,7 @@ void InsertFirstLowongan(ListLowongan &L, InfotypeLowongan data) {
     L.First = newNode;
 }
 
-/* -- J4 --
+/* J4
  * I.S.: L tidak kosong; ada node dengan id_lowongan == id[];
  *       seluruh relasi yang menunjuk ke lowongan ini SUDAH dibersihkan
  *       terlebih dahulu oleh pengelola sistem (DeleteRelasiAllPelamar).
@@ -236,7 +219,7 @@ void DeleteLowonganById(ListLowongan &L, char id[], InfotypeLowongan &out) {
     }
 }
 
-/* -- J5 --
+/* J5
  * I.S.: L terdefinisi.
  * F.S.: Semua elemen L dicetak; L tidak berubah. */
 void PrintListLowongan(ListLowongan L) {
@@ -256,7 +239,7 @@ void PrintListLowongan(ListLowongan L) {
     }
 }
 
-/* -- J6 --
+/* J6
  * I.S.: L terdefinisi.
  * F.S.: Mengembalikan pointer ke node dengan id, atau NULL. */
 AdrLowongan FindLowonganById(ListLowongan L, char id[]) {
@@ -274,12 +257,9 @@ AdrLowongan FindLowonganById(ListLowongan L, char id[]) {
     return hasil;
 }
 
-/* ============================================================
- * IMPLEMENTASI MODUL 3 — ADT MLL RELASI LAMARAN (M1–M8)
- * (Dipindahkan dari application.cpp)
- * ============================================================ */
+/* ADT MLL Relasi Lamaran */
 
-/* -- M1 --
+/* M1
  * I.S.: P tidak NULL.
  * F.S.: P->relFirst = NULL. */
 void CreateRelasi(AdrPelamar P) {
@@ -288,7 +268,7 @@ void CreateRelasi(AdrPelamar P) {
     }
 }
 
-/* -- M2 — INSERT FIRST pada list relasi --
+/* M2 - INSERT FIRST pada list relasi
  * I.S.: P tidak NULL; ptrLow valid; belum ada duplikat lamaran.
  * F.S.: ElmtRelasi baru ditambahkan di awal list relasi P. */
 void InsertRelasi(AdrPelamar P, AdrLowongan ptrLow) {
@@ -300,7 +280,7 @@ void InsertRelasi(AdrPelamar P, AdrLowongan ptrLow) {
     }
 }
 
-/* -- M3 --
+/* M3
  * I.S.: P tidak NULL; id_lowongan[] valid.
  * F.S.: Jika ditemukan relasi ke id_lowongan[], ElmtRelasi dihapus;
  *       jika tidak ditemukan, list relasi P tidak berubah. */
@@ -335,7 +315,7 @@ void DeleteRelasi(AdrPelamar P, char id_lowongan[]) {
     }
 }
 
-/* -- M4 --
+/* M4
  * I.S.: P tidak NULL.
  * F.S.: Semua lowongan yang dilamar P dicetak. */
 void PrintLamaranPelamar(AdrPelamar P) {
@@ -362,7 +342,7 @@ void PrintLamaranPelamar(AdrPelamar P) {
     }
 }
 
-/* -- M5 --
+/* M5
  * I.S.: LP terdefinisi; id_lowongan[] valid.
  * F.S.: Setiap pelamar yang melamar ke id_lowongan[] dicetak maksimal satu kali. */
 void PrintPelamarLowongan(ListPelamar LP, char id_lowongan[]) {
@@ -401,7 +381,7 @@ void PrintPelamarLowongan(ListPelamar LP, char id_lowongan[]) {
     }
 }
 
-/* -- M6 --
+/* M6
  * I.S.: P tidak NULL.
  * F.S.: Mengembalikan true jika P sudah melamar ke id_lowongan[]. */
 bool IsAlreadyApplied(AdrPelamar P, char id_lowongan[]) {
@@ -420,7 +400,7 @@ bool IsAlreadyApplied(AdrPelamar P, char id_lowongan[]) {
     return hasil;
 }
 
-/* -- M7 --
+/* M7
  * I.S.: LP terdefinisi; id_lowongan[] valid.
  * F.S.: Semua ElmtRelasi yang menunjuk ke lowongan tersebut dihapus. */
 void DeleteRelasiAllPelamar(ListPelamar &LP, char id_lowongan[]) {
@@ -454,7 +434,7 @@ void DeleteRelasiAllPelamar(ListPelamar &LP, char id_lowongan[]) {
     }
 }
 
-/* -- M8 --
+/* M8
  * I.S.: P tidak NULL.
  * F.S.: Semua ElmtRelasi milik P dihapus; P->relFirst = NULL. */
 void DeleteAllRelasi(AdrPelamar P) {
@@ -475,9 +455,7 @@ void DeleteAllRelasi(AdrPelamar P) {
     }
 }
 
-/* ============================================================
- * IMPLEMENTASI MODUL 4 — ADT BINARY SEARCH TREE (B1–B11)
- * (Dipindahkan dari bst.cpp)
+/* ADT Binary Search Tree
  *
  * CATATAN IMPLEMENTASI:
  * - Tidak boleh menggunakan break atau return di dalam perulangan.
@@ -485,37 +463,37 @@ void DeleteAllRelasi(AdrPelamar P) {
  * - Fungsi rekursif (InsertBSTRek, SearchBSTRek, PrintInOrderRek)
  *   boleh menggunakan return untuk hasil rekursi.
  * - Gunakan new/delete untuk manajemen memori.
- * ============================================================ */
+ */
 
-/* -- B1 --
+/* B1
  * I.S.: T sembarang.
  * F.S.: T.root = NULL. */
 void CreateBST(BSTTree &T) {
     T.root = NULL;
 }
 
-/* -- B2 --
+/* B2
  * I.S.: T terdefinisi.
  * F.S.: Mengembalikan true jika T.root = NULL. */
 bool IsEmptyBST(BSTTree T) {
     return (T.root == NULL);
 }
 
-/* -- B3 (wrapper) --
+/* B3 (wrapper)
  * I.S.: T terdefinisi; data valid; tidak ada duplikat.
  * F.S.: Node baru disisipkan di posisi yang tepat. */
 void InsertBST(BSTTree &T, InfotypePelamar data) {
     InsertBSTRek(T.root, data);
 }
 
-/* -- B4 (wrapper) --
+/* B4 (wrapper)
  * I.S.: T terdefinisi.
  * F.S.: Mengembalikan pointer ke node dengan id, atau NULL. */
 AdrBST SearchBST(BSTTree T, char id[]) {
     return SearchBSTRek(T.root, id);
 }
 
-/* -- B5 (wrapper) --
+/* B5 (wrapper)
  * I.S.: T terdefinisi.
  * F.S.: Jika id[] ditemukan, node dihapus (termasuk bila root) dan
  *       struktur BST tetap valid. Jika tidak ditemukan, T tidak berubah. */
@@ -523,18 +501,16 @@ void DeleteBST(BSTTree &T, char id[]) {
     DeleteBSTRek(T.root, id);
 }
 
-/* -- B6 (wrapper) --
+/* B6 (wrapper)
  * I.S.: T terdefinisi.
  * F.S.: Semua node dicetak in-order. */
 void PrintInOrderBST(BSTTree T) {
     PrintInOrderRek(T.root);
 }
 
-/* ============================================================
- * SUBPROGRAM BANTU (HELPER) BST
- * ============================================================ */
+/* Subprogram bantu BST */
 
-/* -- B7 — Rekursif --
+/* B7 - Rekursif
  * I.S.: data valid; tidak ada duplikat.
  * F.S.: Node baru disisipkan pada posisi tepat di subtree P. */
 void InsertBSTRek(AdrBST &P, InfotypePelamar data) {
@@ -554,7 +530,7 @@ void InsertBSTRek(AdrBST &P, InfotypePelamar data) {
     }
 }
 
-/* -- B8 — Rekursif --
+/* B8 - Rekursif
  * I.S.: P adalah root subtree yang diperiksa.
  * F.S.: Mengembalikan pointer ke node dengan id, atau NULL. */
 AdrBST SearchBSTRek(AdrBST P, char id[]) {
@@ -572,7 +548,7 @@ AdrBST SearchBSTRek(AdrBST P, char id[]) {
     }
 }
 
-/* -- B9 — Rekursif --
+/* B9 - Rekursif
  * I.S.: P adalah root subtree yang akan dicetak.
  * F.S.: Semua node di subtree P dicetak secara in-order. */
 void PrintInOrderRek(AdrBST P) {
@@ -590,7 +566,7 @@ void PrintInOrderRek(AdrBST P) {
     PrintInOrderRek(P->right);
 }
 
-/* -- B10 --
+/* B10
  * I.S.: P tidak NULL.
  * F.S.: Mengembalikan pointer ke node paling kiri (nilai terkecil). */
 AdrBST FindMinBST(AdrBST P) {
@@ -601,7 +577,7 @@ AdrBST FindMinBST(AdrBST P) {
     return curr;
 }
 
-/* -- B11 — Rekursif --
+/* B11 - Rekursif
  * I.S.: P terdefinisi (bisa NULL); id[] adalah key yang dicari.
  * F.S.: Node dengan id_pelamar == id[] dihapus dan memori dibebaskan;
  *       pointer P diperbarui langsung (termasuk jika P adalah T.root). */
@@ -634,9 +610,7 @@ void DeleteBSTRek(AdrBST &P, char id[]) {
     }
 }
 
-/* ============================================================
- * IMPLEMENTASI SUBPROGRAM MENU
- * ============================================================ */
+/* Subprogram menu */
 
 void printHeader() {
     /* I.S.: -
