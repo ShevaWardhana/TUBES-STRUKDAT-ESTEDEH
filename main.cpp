@@ -2,17 +2,6 @@
 #include <string.h>
 #include "ADT.h"
 
-/* ============================================================
- * PROTOTYPE SUBPROGRAM MENU
- * (Didefinisikan di bawah main, dipanggil dari menu utama)
- * ============================================================ */
-
-/* Menu: Kelola Pelamar
- * I.S.: LP dan T terdefinisi.
- * F.S.: Operasi pengelolaan pelamar dijalankan sesuai pilihan;
- *       penghapusan pelamar selalu didahului pembersihan seluruh relasinya,
- *       dan sinkronisasi data antara LP (ListPelamar) dan T (BSTTree)
- *       tetap terjaga pada setiap operasi tambah dan hapus pelamar. */
 void menuKelolaPelamar(ListPelamar &LP, BSTTree &T);
 
 /* Menu: Kelola Lowongan
