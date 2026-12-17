@@ -1,21 +1,3 @@
-/* ============================================================
- * FILE        : main.cpp
- * MODUL       : Program Utama
- * DESKRIPSI   : Entry point aplikasi Job Portal and Applicant
- *               Management System. Mengelola menu utama dan
- *               mengintegrasikan seluruh modul ADT.
- * DIBUAT OLEH : [ESTEDEH]
- *
- * ATURAN:
- * - Tidak boleh menggunakan break atau return di dalam perulangan.
- * - Tidak boleh menggunakan variabel global.
- * - Semua struktur data dideklarasikan di main() dan dioper
- *   ke subprogram melalui parameter.
- * - Tanggung jawab sinkronisasi antara ListPelamar dan BSTTree
- *   berada pada pengelola sistem (main.cpp), bukan di dalam
- *   InsertBST/DeleteBST atau InsertLastPelamar/DeletePelamarById.
- * ============================================================ */
-
 #include <stdio.h>
 #include <string.h>
 #include "ADT.h"
