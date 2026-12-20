@@ -423,21 +423,21 @@ bool DeleteBSTRek(adrBST &node, const char *id) {
     if (c > 0) return DeleteBSTRek(node->right, id);
 
     // node ditemukan
-    if (node->left == NULL && node->right == NULL) {        // kasus 1: daun
+    if (node->left == NULL && node->right == NULL) {        
         delete node;
         node = NULL;
-    } else if (node->left == NULL) {                        // kasus 2: anak kanan saja
+    } else if (node->left == NULL) {                        
         adrBST temp = node;
         node = node->right;
         delete temp;
-    } else if (node->right == NULL) {                       // kasus 2: anak kiri saja
+    } else if (node->right == NULL) {                       
         adrBST temp = node;
         node = node->left;
         delete temp;
-    } else {                                                // kasus 3: dua anak
+    } else {                                               
         adrBST succ = FindMinBST(node->right);
         char kunci[MAX_ID];
-        strcpy(kunci, succ->info.id_pelamar);               // simpan dulu sebelum node dihapus
+        strcpy(kunci, succ->info.id_pelamar);               
         node->info = succ->info;
         DeleteBSTRek(node->right, kunci);
     }
