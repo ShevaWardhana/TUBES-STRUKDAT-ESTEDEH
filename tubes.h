@@ -92,13 +92,13 @@ void        PrintBarisLowongan(const InfotypeLowongan &x);
 
 /* ===================== RELASI LAMARAN (MLL-01) ===================== */
 adrRelasi CreateRelasi(adrLowongan L);
-void      InsertRelasi(adrPelamar P, adrRelasi R);                 // insert first
-bool      DeleteRelasi(adrPelamar P, const char *idLowongan);      // batalkan lamaran
+void      InsertRelasi(adrPelamar P, adrRelasi R);                 
+bool      DeleteRelasi(adrPelamar P, const char *idLowongan);      
 void      PrintLamaranPelamar(adrPelamar P);
 void      PrintPelamarLowongan(ListPelamar LP, adrLowongan L);
 bool      IsAlreadyApplied(adrPelamar P, adrLowongan L);
-void      DeleteRelasiAllPelamar(adrPelamar P);                    // hapus semua relasi 1 pelamar
-void      DeleteAllRelasi(ListPelamar &LP, adrLowongan L);         // hapus semua relasi ke 1 lowongan
+void      DeleteRelasiAllPelamar(adrPelamar P);                    
+void      DeleteAllRelasi(ListPelamar &LP, adrLowongan L);         
 // 0 = berhasil, 1 = pelamar tidak ada, 2 = lowongan tidak ada, 3 = sudah pernah melamar
 int       AjukanLamaran(ListPelamar &LP, ListLowongan &LL, const char *idPelamar, const char *idLowongan);
 
