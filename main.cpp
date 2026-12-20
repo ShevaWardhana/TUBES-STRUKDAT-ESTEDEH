@@ -1,1017 +1,351 @@
-#include <stdio.h>
-#include <string.h>
-#include "ADT.h"
+#include "tubes.h"
+#include <cstdlib>
+#include <cctype>
 
-void menuKelolaPelamar(ListPelamar &LP, BSTTree &T);
+/* =====================================================================
+   FUNGSI BANTU INPUT (validasi input pengguna)
+   ===================================================================== */
+static bool inputHabis = false;   // true jika input sudah habis (EOF)
 
-/* I.S.: LL dan LP terdefinisi.
- * F.S.: Operasi pengelolaan lowongan dijalankan sesuai pilihan;
- *       penghapusan lowongan hanya dilakukan setelah relasi terkait
- *       di LP dibersihkan terlebih dahulu. */
-void menuKelolaLowongan(ListLowongan &LL, ListPelamar &LP);
+static void trim(char *s) {
+    int len = (int)strlen(s);
+    while (len > 0 && isspace((unsigned char)s[len - 1])) s[--len] = '\0';
+    int i = 0;
+    while (s[i] != '\0' && isspace((unsigned char)s[i])) i++;
+    if (i > 0) memmove(s, s + i, strlen(s + i) + 1);
+}
 
-/* I.S.: LP dan LL terdefinisi.
- * F.S.: Operasi pengelolaan lamaran dijalankan sesuai pilihan. */
-void menuKelolaLamaran(ListPelamar &LP, ListLowongan &LL);
+// Baca string tidak kosong dengan panjang < ukuran
+static void bacaString(const char *prompt, char *hasil, int ukuran) {
+    char tmp[256];
+    while (true) {
+        cout << prompt;
+        if (!cin.getline(tmp, 256)) {
+            if (cin.eof()) { inputHabis = true; hasil[0] = '\0'; return; }
+            cin.clear();
+            cin.ignore(10000, '\n');
+            cout << "  [!] Input terlalu panjang." << endl;
+            continue;
+        }
+        trim(tmp);
+        if (strlen(tmp) == 0) { cout << "  [!] Input tidak boleh kosong." << endl; continue; }
+        if ((int)strlen(tmp) >= ukuran) {
+            cout << "  [!] Maksimal " << ukuran - 1 << " karakter." << endl;
+            continue;
+        }
+        strcpy(hasil, tmp);
+        return;
+    }
+}
 
-/* I.S.: T terdefinisi.
- * F.S.: Hasil pencarian ditampilkan sesuai pilihan. */
-void menuPencarian(BSTTree T);
+// Baca bilangan bulat pada rentang [minV, maxV]. Jika input habis, kembalikan maxV
+// (opsi terakhir pada setiap menu adalah Kembali/Keluar).
+static long long bacaAngka(const char *prompt, long long minV, long long maxV) {
+    char tmp[256];
+    while (true) {
+        cout << prompt;
+        if (!cin.getline(tmp, 256)) {
+            if (cin.eof()) { inputHabis = true; return maxV; }
+            cin.clear();
+            cin.ignore(10000, '\n');
+            cout << "  [!] Input tidak valid." << endl;
+            continue;
+        }
+        trim(tmp);
+        char *end;
+        long long v = strtoll(tmp, &end, 10);
+        if (tmp[0] == '\0' || *end != '\0') {
+            cout << "  [!] Input harus berupa angka bulat." << endl;
+            continue;
+        }
+        if (v < minV || v > maxV) {
+            cout << "  [!] Angka harus antara " << minV << " dan " << maxV << "." << endl;
+            continue;
+        }
+        return v;
+    }
+}
 
-/* I.S.: -
- * F.S.: Header program tercetak di layar. */
-void printHeader();
+static void judul(const char *teks) {
+    cout << endl << "==============================================" << endl;
+    cout << "  " << teks << endl;
+    cout << "==============================================" << endl;
+}
 
-/* I.S.: -
- * F.S.: Pilihan menu utama tercetak. */
-void printMenuUtama();
+/* =====================================================================
+   SUBMENU 1: KELOLA PELAMAR
+   ===================================================================== */
+static void tambahPelamar(ListPelamar &LP, BSTTree &T) {
+    InfotypePelamar x;
+    bacaString("ID Pelamar        : ", x.id_pelamar, MAX_ID);
+    if (inputHabis) return;
+    if (FindPelamarById(LP, x.id_pelamar) != NULL) {
+        cout << "[GAGAL] ID pelamar sudah digunakan." << endl;
+        return;
+    }
+    bacaString("Nama              : ", x.nama, MAX_STR);
+    x.usia = (int)bacaAngka("Usia              : ", 1, 100);
+    bacaString("Pendidikan        : ", x.pendidikan, MAX_STR);
+    bacaString("Keahlian          : ", x.keahlian, MAX_STR);
+    if (inputHabis) return;
 
+    if (InsertLastPelamar(LP, T, x)) cout << "[OK] Pelamar ditambahkan (List dan BST sudah sinkron)." << endl;
+    else cout << "[GAGAL] Data pelamar tidak valid." << endl;
+}
+
+static void ubahPelamar(ListPelamar &LP, BSTTree &T) {
+    char id[MAX_ID];
+    bacaString("ID pelamar yang diubah : ", id, MAX_ID);
+    if (inputHabis) return;
+    adrPelamar P = FindPelamarById(LP, id);
+    if (P == NULL) { cout << "[GAGAL] Pelamar tidak ditemukan." << endl; return; }
+
+    cout << "Data saat ini:" << endl;
+    PrintHeaderPelamar();
+    PrintBarisPelamar(P->info);
+    cout << "Masukkan data baru (ID tidak dapat diubah):" << endl;
+
+    InfotypePelamar baru;
+    strcpy(baru.id_pelamar, id);
+    bacaString("Nama baru         : ", baru.nama, MAX_STR);
+    baru.usia = (int)bacaAngka("Usia baru         : ", 1, 100);
+    bacaString("Pendidikan baru   : ", baru.pendidikan, MAX_STR);
+    bacaString("Keahlian baru     : ", baru.keahlian, MAX_STR);
+    if (inputHabis) return;
+
+    if (UbahPelamar(LP, T, id, baru)) cout << "[OK] Data pelamar diperbarui di List dan BST." << endl;
+    else cout << "[GAGAL] Data tidak valid." << endl;
+}
+
+static void hapusPelamar(ListPelamar &LP, BSTTree &T) {
+    char id[MAX_ID];
+    bacaString("ID pelamar yang dihapus : ", id, MAX_ID);
+    if (inputHabis) return;
+    if (DeletePelamarById(LP, T, id))
+        cout << "[OK] Pelamar beserta seluruh lamarannya dihapus (List dan BST)." << endl;
+    else
+        cout << "[GAGAL] Pelamar tidak ditemukan." << endl;
+}
+
+static void menuPelamar(ListPelamar &LP, BSTTree &T) {
+    int pilih;
+    do {
+        judul("KELOLA DATA PELAMAR");
+        cout << " 1. Tambah pelamar" << endl;
+        cout << " 2. Tampilkan seluruh pelamar" << endl;
+        cout << " 3. Ubah data pelamar" << endl;
+        cout << " 4. Hapus pelamar" << endl;
+        cout << " 5. Kembali" << endl;
+        pilih = (int)bacaAngka("Pilih menu : ", 1, 5);
+        switch (pilih) {
+            case 1: tambahPelamar(LP, T); break;
+            case 2: PrintListPelamar(LP); break;
+            case 3: ubahPelamar(LP, T); break;
+            case 4: hapusPelamar(LP, T); break;
+        }
+    } while (pilih != 5);
+}
+
+/* =====================================================================
+   SUBMENU 2: KELOLA LOWONGAN
+   ===================================================================== */
+static void tambahLowongan(ListLowongan &LL) {
+    InfotypeLowongan x;
+    bacaString("ID Lowongan       : ", x.id_lowongan, MAX_ID);
+    if (inputHabis) return;
+    if (FindLowonganById(LL, x.id_lowongan) != NULL) {
+        cout << "[GAGAL] ID lowongan sudah digunakan." << endl;
+        return;
+    }
+    bacaString("Judul posisi      : ", x.judul_posisi, MAX_STR);
+    bacaString("Perusahaan        : ", x.perusahaan, MAX_STR);
+    x.gaji = bacaAngka("Gaji (Rp)         : ", 1, 100000000000LL);
+    bacaString("Kategori          : ", x.kategori, MAX_STR);
+    if (inputHabis) return;
+
+    if (InsertFirstLowongan(LL, x)) cout << "[OK] Lowongan ditambahkan di posisi pertama list." << endl;
+    else cout << "[GAGAL] Data lowongan tidak valid." << endl;
+}
+
+static void hapusLowongan(ListLowongan &LL, ListPelamar &LP) {
+    char id[MAX_ID];
+    bacaString("ID lowongan yang dihapus : ", id, MAX_ID);
+    if (inputHabis) return;
+    if (DeleteLowonganById(LL, LP, id))
+        cout << "[OK] Lowongan dihapus dan seluruh relasi lamarannya dibersihkan." << endl;
+    else
+        cout << "[GAGAL] Lowongan tidak ditemukan." << endl;
+}
+
+static void menuLowongan(ListLowongan &LL, ListPelamar &LP) {
+    int pilih;
+    do {
+        judul("KELOLA LOWONGAN PEKERJAAN");
+        cout << " 1. Tambah lowongan" << endl;
+        cout << " 2. Tampilkan seluruh lowongan" << endl;
+        cout << " 3. Hapus lowongan" << endl;
+        cout << " 4. Kembali" << endl;
+        pilih = (int)bacaAngka("Pilih menu : ", 1, 4);
+        switch (pilih) {
+            case 1: tambahLowongan(LL); break;
+            case 2: PrintListLowongan(LL); break;
+            case 3: hapusLowongan(LL, LP); break;
+        }
+    } while (pilih != 4);
+}
+
+/* =====================================================================
+   SUBMENU 3: KELOLA LAMARAN
+   ===================================================================== */
+static void ajukanLamaran(ListPelamar &LP, ListLowongan &LL) {
+    if (IsEmptyPelamar(LP) || IsEmptyLowongan(LL)) {
+        cout << "[GAGAL] Data pelamar dan lowongan harus tersedia terlebih dahulu." << endl;
+        return;
+    }
+    PrintListPelamar(LP);
+    cout << endl;
+    PrintListLowongan(LL);
+    cout << endl;
+
+    char idP[MAX_ID], idL[MAX_ID];
+    bacaString("ID pelamar        : ", idP, MAX_ID);
+    bacaString("ID lowongan       : ", idL, MAX_ID);
+    if (inputHabis) return;
+
+    switch (AjukanLamaran(LP, LL, idP, idL)) {
+        case 0: cout << "[OK] Lamaran berhasil diajukan." << endl; break;
+        case 1: cout << "[GAGAL] Pelamar tidak ditemukan." << endl; break;
+        case 2: cout << "[GAGAL] Lowongan tidak ditemukan." << endl; break;
+        case 3: cout << "[GAGAL] Pelamar sudah pernah melamar lowongan ini." << endl; break;
+    }
+}
+
+static void lihatLamaranPelamar(ListPelamar &LP) {
+    char id[MAX_ID];
+    bacaString("ID pelamar : ", id, MAX_ID);
+    if (inputHabis) return;
+    adrPelamar P = FindPelamarById(LP, id);
+    if (P == NULL) cout << "[GAGAL] Pelamar tidak ditemukan." << endl;
+    else PrintLamaranPelamar(P);
+}
+
+static void lihatPelamarLowongan(ListPelamar &LP, ListLowongan &LL) {
+    char id[MAX_ID];
+    bacaString("ID lowongan : ", id, MAX_ID);
+    if (inputHabis) return;
+    adrLowongan L = FindLowonganById(LL, id);
+    if (L == NULL) cout << "[GAGAL] Lowongan tidak ditemukan." << endl;
+    else PrintPelamarLowongan(LP, L);
+}
+
+static void batalkanLamaran(ListPelamar &LP, ListLowongan &LL) {
+    char idP[MAX_ID], idL[MAX_ID];
+    bacaString("ID pelamar        : ", idP, MAX_ID);
+    bacaString("ID lowongan       : ", idL, MAX_ID);
+    if (inputHabis) return;
+
+    adrPelamar P = FindPelamarById(LP, idP);
+    if (P == NULL) { cout << "[GAGAL] Pelamar tidak ditemukan." << endl; return; }
+    if (FindLowonganById(LL, idL) == NULL) { cout << "[GAGAL] Lowongan tidak ditemukan." << endl; return; }
+
+    if (DeleteRelasi(P, idL)) cout << "[OK] Lamaran dibatalkan." << endl;
+    else cout << "[GAGAL] Pelamar tidak memiliki lamaran pada lowongan tersebut." << endl;
+}
+
+static void menuLamaran(ListPelamar &LP, ListLowongan &LL) {
+    int pilih;
+    do {
+        judul("KELOLA LAMARAN");
+        cout << " 1. Ajukan lamaran" << endl;
+        cout << " 2. Lihat lowongan yang dilamar pelamar" << endl;
+        cout << " 3. Lihat pelamar pada suatu lowongan" << endl;
+        cout << " 4. Batalkan lamaran" << endl;
+        cout << " 5. Kembali" << endl;
+        pilih = (int)bacaAngka("Pilih menu : ", 1, 5);
+        switch (pilih) {
+            case 1: ajukanLamaran(LP, LL); break;
+            case 2: lihatLamaranPelamar(LP); break;
+            case 3: lihatPelamarLowongan(LP, LL); break;
+            case 4: batalkanLamaran(LP, LL); break;
+        }
+    } while (pilih != 5);
+}
+
+/* =====================================================================
+   SUBMENU 4: PENCARIAN BST
+   ===================================================================== */
+static void cariPelamar(BSTTree &T, bool rekursif) {
+    char id[MAX_ID];
+    bacaString("ID pelamar yang dicari : ", id, MAX_ID);
+    if (inputHabis) return;
+    adrBST N = rekursif ? SearchBSTRek(T.root, id) : SearchBST(T, id);
+    if (N == NULL) {
+        cout << "[TIDAK DITEMUKAN] Pelamar dengan ID " << id << " tidak ada di BST." << endl;
+    } else {
+        cout << "[DITEMUKAN]" << endl;
+        PrintHeaderPelamar();
+        PrintBarisPelamar(N->info);
+    }
+}
+
+static void menuBST(ListPelamar &LP, BSTTree &T) {
+    int pilih;
+    do {
+        judul("PENCARIAN PELAMAR (BST)");
+        cout << " 1. Cari pelamar berdasarkan ID (iteratif)" << endl;
+        cout << " 2. Cari pelamar berdasarkan ID (rekursif)" << endl;
+        cout << " 3. Tampilkan seluruh pelamar ascending (In-Order)" << endl;
+        cout << " 4. Cek sinkronisasi List Pelamar dan BST" << endl;
+        cout << " 5. Kembali" << endl;
+        pilih = (int)bacaAngka("Pilih menu : ", 1, 5);
+        switch (pilih) {
+            case 1: cariPelamar(T, false); break;
+            case 2: cariPelamar(T, true); break;
+            case 3: PrintInOrderBST(T); break;
+            case 4:
+                if (CekSinkronisasi(LP, T)) cout << "[SINKRON] Isi List Pelamar dan BST sama." << endl;
+                else cout << "[TIDAK SINKRON] Terdapat perbedaan data!" << endl;
+                break;
+        }
+    } while (pilih != 5);
+}
+
+/* =====================================================================
+   MAIN
+   ===================================================================== */
 int main() {
-    ListPelamar  LP;    /* Daftar semua pelamar (Singly LL)   */
-    ListLowongan LL;    /* Daftar semua lowongan (Singly LL)  */
-    BSTTree      T;     /* BST untuk pencarian pelamar        */
+    ListPelamar  LP;
+    ListLowongan LL;
+    BSTTree      T;
 
     CreateListPelamar(LP);
     CreateListLowongan(LL);
     CreateBST(T);
 
-    int pilihan = -1;
-
-    /* I.S.: Semua struktur sudah diinisialisasi.
-     * F.S.: Program berjalan sampai pengguna memilih keluar. */
+    int pilih;
     do {
-        printHeader();
-        printMenuUtama();
-        if (scanf("%d", &pilihan) != 1) {
-            int ch;
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-            pilihan = -1;
+        cout << endl << "##############################################" << endl;
+        cout << "#   JOB PORTAL AND APPLICANT MANAGEMENT SYSTEM   #" << endl;
+        cout << "##############################################" << endl;
+        cout << " 1. Kelola Data Pelamar" << endl;
+        cout << " 2. Kelola Lowongan Pekerjaan" << endl;
+        cout << " 3. Kelola Lamaran" << endl;
+        cout << " 4. Pencarian Pelamar (BST)" << endl;
+        cout << " 5. Keluar" << endl;
+        pilih = (int)bacaAngka("Pilih menu : ", 1, 5);
+        switch (pilih) {
+            case 1: menuPelamar(LP, T); break;
+            case 2: menuLowongan(LL, LP); break;
+            case 3: menuLamaran(LP, LL); break;
+            case 4: menuBST(LP, T); break;
         }
+    } while (pilih != 5);
 
-        if (pilihan == 1) {
-            menuKelolaPelamar(LP, T);
-        } else if (pilihan == 2) {
-            menuKelolaLowongan(LL, LP);
-        } else if (pilihan == 3) {
-            menuKelolaLamaran(LP, LL);
-        } else if (pilihan == 4) {
-            menuPencarian(T);
-        } else if (pilihan == 0) {
-            printf("Terima kasih. Program selesai.\n");
-        } else {
-            printf("Pilihan tidak valid. Silakan coba lagi.\n");
-        }
-    } while (pilihan != 0);
+    // Bebaskan seluruh memori sebelum program selesai
+    DestroyListPelamar(LP);    // termasuk seluruh node relasi
+    DestroyListLowongan(LL);
+    DestroyBST(T);
 
+    cout << "Terima kasih. Semua memori telah dibebaskan." << endl;
     return 0;
-}
-
-/* ADT List Pelamar (Singly Linked List) */
-
-/* A1
- * I.S.: L sembarang.
- * F.S.: L.First = NULL; list siap digunakan. */
-void CreateListPelamar(ListPelamar &L) {
-    L.First = NULL;
-}
-
-/* A2
- * I.S.: L terdefinisi.
- * F.S.: Mengembalikan true jika L.First = NULL. */
-bool IsEmptyPelamar(ListPelamar L) {
-    return (L.First == NULL);
-}
-
-/* A3 - INSERT LAST
- * I.S.: L terdefinisi; data valid.
- * F.S.: Node baru ditambahkan di akhir L. */
-void InsertLastPelamar(ListPelamar &L, InfotypePelamar data) {
-    AdrPelamar newNode = new ElmtPelamar;
-    newNode->info = data;
-    newNode->relFirst = NULL;
-    newNode->next = NULL;
-
-    if (IsEmptyPelamar(L)) {
-        L.First = newNode;
-    } else {
-        AdrPelamar curr = L.First;
-        while (curr->next != NULL) {
-            curr = curr->next;
-        }
-        curr->next = newNode;
-    }
-}
-
-/* A4
- * I.S.: L tidak kosong; ada node dengan id_pelamar == id[];
- *       seluruh relasi milik pelamar ini SUDAH dibersihkan
- *       terlebih dahulu melalui DeleteAllRelasi(P).
- * F.S.: Node dihapus; datanya disalin ke out. */
-void DeletePelamarById(ListPelamar &L, char id[], InfotypePelamar &out) {
-    AdrPelamar prev = NULL;
-    AdrPelamar curr = L.First;
-
-    while (curr != NULL && strcmp(curr->info.id_pelamar, id) != 0) {
-        prev = curr;
-        curr = curr->next;
-    }
-
-    if (curr != NULL && curr->relFirst == NULL) {
-        if (curr == L.First) {
-            L.First = curr->next;
-        } else {
-            prev->next = curr->next;
-        }
-        out = curr->info;
-        curr->next = NULL;
-        delete curr;
-    }
-}
-
-/* A5
- * I.S.: L terdefinisi.
- * F.S.: Semua elemen L dicetak; L tidak berubah. */
-void PrintListPelamar(ListPelamar L) {
-    if (IsEmptyPelamar(L)) {
-        printf("Daftar pelamar kosong.\n");
-    } else {
-        AdrPelamar curr = L.First;
-        while (curr != NULL) {
-            printf("ID     : %s\n", curr->info.id_pelamar);
-            printf("Nama   : %s\n", curr->info.nama);
-            printf("Usia   : %d\n", curr->info.usia);
-            printf("Pend.  : %s\n", curr->info.pendidikan);
-            printf("Ahli   : %s\n", curr->info.keahlian);
-            printf("--------\n");
-            curr = curr->next;
-        }
-    }
-}
-
-/* A6
- * I.S.: L terdefinisi.
- * F.S.: Mengembalikan pointer ke node dengan id, atau NULL. */
-AdrPelamar FindPelamarById(ListPelamar L, char id[]) {
-    AdrPelamar curr = L.First;
-    AdrPelamar hasil = NULL;
-
-    while (curr != NULL && hasil == NULL) {
-        if (strcmp(curr->info.id_pelamar, id) == 0) {
-            hasil = curr;
-        } else {
-            curr = curr->next;
-        }
-    }
-
-    return hasil;
-}
-
-/* ADT List Lowongan (Singly Linked List) */
-
-/* J1
- * I.S.: L sembarang.
- * F.S.: L.First = NULL; list siap digunakan. */
-void CreateListLowongan(ListLowongan &L) {
-    L.First = NULL;
-}
-
-/* J2
- * I.S.: L terdefinisi.
- * F.S.: Mengembalikan true jika L.First = NULL. */
-bool IsEmptyLowongan(ListLowongan L) {
-    return (L.First == NULL);
-}
-
-/* J3 - INSERT FIRST
- * I.S.: L terdefinisi; data valid.
- * F.S.: Node baru ditambahkan di AWAL L. */
-void InsertFirstLowongan(ListLowongan &L, InfotypeLowongan data) {
-    AdrLowongan newNode = new ElmtLowongan;
-    newNode->info = data;
-    newNode->next = L.First;
-    L.First = newNode;
-}
-
-/* J4
- * I.S.: L tidak kosong; ada node dengan id_lowongan == id[];
- *       seluruh relasi yang menunjuk ke lowongan ini SUDAH dibersihkan
- *       terlebih dahulu oleh pengelola sistem (DeleteRelasiAllPelamar).
- * F.S.: Node dihapus; datanya disalin ke out. */
-void DeleteLowonganById(ListLowongan &L, char id[], InfotypeLowongan &out) {
-    AdrLowongan prev = NULL;
-    AdrLowongan curr = L.First;
-
-    while (curr != NULL && strcmp(curr->info.id_lowongan, id) != 0) {
-        prev = curr;
-        curr = curr->next;
-    }
-
-    if (curr != NULL) {
-        if (curr == L.First) {
-            L.First = curr->next;
-        } else {
-            prev->next = curr->next;
-        }
-        out = curr->info;
-        curr->next = NULL;
-        delete curr;
-    }
-}
-
-/* J5
- * I.S.: L terdefinisi.
- * F.S.: Semua elemen L dicetak; L tidak berubah. */
-void PrintListLowongan(ListLowongan L) {
-    if (IsEmptyLowongan(L)) {
-        printf("Daftar lowongan kosong.\n");
-    } else {
-        AdrLowongan curr = L.First;
-        while (curr != NULL) {
-            printf("ID       : %s\n", curr->info.id_lowongan);
-            printf("Posisi   : %s\n", curr->info.judul_posisi);
-            printf("Perusahaan: %s\n", curr->info.perusahaan);
-            printf("Gaji     : %d\n", curr->info.gaji);
-            printf("Kategori : %s\n", curr->info.kategori);
-            printf("--------\n");
-            curr = curr->next;
-        }
-    }
-}
-
-/* J6
- * I.S.: L terdefinisi.
- * F.S.: Mengembalikan pointer ke node dengan id, atau NULL. */
-AdrLowongan FindLowonganById(ListLowongan L, char id[]) {
-    AdrLowongan curr = L.First;
-    AdrLowongan hasil = NULL;
-
-    while (curr != NULL && hasil == NULL) {
-        if (strcmp(curr->info.id_lowongan, id) == 0) {
-            hasil = curr;
-        } else {
-            curr = curr->next;
-        }
-    }
-
-    return hasil;
-}
-
-/* ADT MLL Relasi Lamaran */
-
-/* M1
- * I.S.: P tidak NULL.
- * F.S.: P->relFirst = NULL. */
-void CreateRelasi(AdrPelamar P) {
-    if (P != NULL) {
-        P->relFirst = NULL;
-    }
-}
-
-/* M2 - INSERT FIRST pada list relasi
- * I.S.: P tidak NULL; ptrLow valid; belum ada duplikat lamaran.
- * F.S.: ElmtRelasi baru ditambahkan di awal list relasi P. */
-void InsertRelasi(AdrPelamar P, AdrLowongan ptrLow) {
-    if (P != NULL && ptrLow != NULL) {
-        AdrRelasi newNode = new ElmtRelasi;
-        newNode->ptrLowongan = ptrLow;
-        newNode->next = P->relFirst;
-        P->relFirst = newNode;
-    }
-}
-
-/* M3
- * I.S.: P tidak NULL; id_lowongan[] valid.
- * F.S.: Jika ditemukan relasi ke id_lowongan[], ElmtRelasi dihapus;
- *       jika tidak ditemukan, list relasi P tidak berubah. */
-void DeleteRelasi(AdrPelamar P, char id_lowongan[]) {
-    if (P == NULL) {
-        return;
-    }
-
-    AdrRelasi prev = NULL;
-    AdrRelasi curr = P->relFirst;
-    bool ketemu = false;
-
-    while (curr != NULL && !ketemu) {
-        if (curr->ptrLowongan != NULL &&
-            strcmp(curr->ptrLowongan->info.id_lowongan, id_lowongan) == 0) {
-            ketemu = true;
-        } else {
-            prev = curr;
-            curr = curr->next;
-        }
-    }
-
-    if (ketemu && curr != NULL) {
-        if (curr == P->relFirst) {
-            P->relFirst = curr->next;
-        } else {
-            prev->next = curr->next;
-        }
-        curr->next = NULL;
-        curr->ptrLowongan = NULL;
-        delete curr;
-    }
-}
-
-/* M4
- * I.S.: P tidak NULL.
- * F.S.: Semua lowongan yang dilamar P dicetak. */
-void PrintLamaranPelamar(AdrPelamar P) {
-    if (P == NULL) {
-        return;
-    }
-
-    printf("Lamaran dari %s:\n", P->info.nama);
-    if (P->relFirst == NULL) {
-        printf("Belum ada lamaran.\n");
-    } else {
-        AdrRelasi curr = P->relFirst;
-        while (curr != NULL) {
-            if (curr->ptrLowongan != NULL) {
-                printf("ID        : %s\n", curr->ptrLowongan->info.id_lowongan);
-                printf("Posisi    : %s\n", curr->ptrLowongan->info.judul_posisi);
-                printf("Perusahaan: %s\n", curr->ptrLowongan->info.perusahaan);
-                printf("Gaji      : %d\n", curr->ptrLowongan->info.gaji);
-                printf("Kategori  : %s\n", curr->ptrLowongan->info.kategori);
-                printf("--------\n");
-            }
-            curr = curr->next;
-        }
-    }
-}
-
-/* M5
- * I.S.: LP terdefinisi; id_lowongan[] valid.
- * F.S.: Setiap pelamar yang melamar ke id_lowongan[] dicetak maksimal satu kali. */
-void PrintPelamarLowongan(ListPelamar LP, char id_lowongan[]) {
-    printf("Pelamar untuk lowongan %s:\n", id_lowongan);
-    AdrPelamar currP = LP.First;
-    bool adaPelamar = false;
-
-    while (currP != NULL) {
-        bool ketemu = false;
-        AdrRelasi currR = currP->relFirst;
-
-        while (currR != NULL && !ketemu) {
-            if (currR->ptrLowongan != NULL &&
-                strcmp(currR->ptrLowongan->info.id_lowongan, id_lowongan) == 0) {
-                ketemu = true;
-            } else {
-                currR = currR->next;
-            }
-        }
-
-        if (ketemu) {
-            adaPelamar = true;
-            printf("ID     : %s\n", currP->info.id_pelamar);
-            printf("Nama   : %s\n", currP->info.nama);
-            printf("Usia   : %d\n", currP->info.usia);
-            printf("Pend.  : %s\n", currP->info.pendidikan);
-            printf("Ahli   : %s\n", currP->info.keahlian);
-            printf("--------\n");
-        }
-
-        currP = currP->next;
-    }
-
-    if (!adaPelamar) {
-        printf("Belum ada pelamar untuk lowongan ini.\n");
-    }
-}
-
-/* M6
- * I.S.: P tidak NULL.
- * F.S.: Mengembalikan true jika P sudah melamar ke id_lowongan[]. */
-bool IsAlreadyApplied(AdrPelamar P, char id_lowongan[]) {
-    AdrRelasi curr = (P != NULL) ? P->relFirst : NULL;
-    bool hasil = false;
-
-    while (curr != NULL && !hasil) {
-        if (curr->ptrLowongan != NULL &&
-            strcmp(curr->ptrLowongan->info.id_lowongan, id_lowongan) == 0) {
-            hasil = true;
-        } else {
-            curr = curr->next;
-        }
-    }
-
-    return hasil;
-}
-
-/* M7
- * I.S.: LP terdefinisi; id_lowongan[] valid.
- * F.S.: Semua ElmtRelasi yang menunjuk ke lowongan tersebut dihapus. */
-void DeleteRelasiAllPelamar(ListPelamar &LP, char id_lowongan[]) {
-    AdrPelamar currP = LP.First;
-
-    while (currP != NULL) {
-        AdrRelasi prevR = NULL;
-        AdrRelasi currR = currP->relFirst;
-
-        while (currR != NULL) {
-            AdrRelasi nextR = currR->next;
-
-            if (currR->ptrLowongan != NULL &&
-                strcmp(currR->ptrLowongan->info.id_lowongan, id_lowongan) == 0) {
-                if (currR == currP->relFirst) {
-                    currP->relFirst = nextR;
-                } else {
-                    prevR->next = nextR;
-                }
-                currR->next = NULL;
-                currR->ptrLowongan = NULL;
-                delete currR;
-                currR = nextR;
-            } else {
-                prevR = currR;
-                currR = nextR;
-            }
-        }
-
-        currP = currP->next;
-    }
-}
-
-/* M8
- * I.S.: P tidak NULL.
- * F.S.: Semua ElmtRelasi milik P dihapus; P->relFirst = NULL. */
-void DeleteAllRelasi(AdrPelamar P) {
-    if (P == NULL) {
-        return;
-    }
-
-    AdrRelasi curr = P->relFirst;
-    AdrRelasi nextNode = NULL;
-    P->relFirst = NULL;
-
-    while (curr != NULL) {
-        nextNode = curr->next;
-        curr->next = NULL;
-        curr->ptrLowongan = NULL;
-        delete curr;
-        curr = nextNode;
-    }
-}
-
-/* ADT Binary Search Tree
- *
- * CATATAN IMPLEMENTASI:
- * - Tidak boleh menggunakan break atau return di dalam perulangan.
- * - Tidak boleh menggunakan variabel global.
- * - Fungsi rekursif (InsertBSTRek, SearchBSTRek, PrintInOrderRek)
- *   boleh menggunakan return untuk hasil rekursi.
- * - Gunakan new/delete untuk manajemen memori.
- */
-
-/* B1
- * I.S.: T sembarang.
- * F.S.: T.root = NULL. */
-void CreateBST(BSTTree &T) {
-    T.root = NULL;
-}
-
-/* B2
- * I.S.: T terdefinisi.
- * F.S.: Mengembalikan true jika T.root = NULL. */
-bool IsEmptyBST(BSTTree T) {
-    return (T.root == NULL);
-}
-
-/* B3 (wrapper)
- * I.S.: T terdefinisi; data valid; tidak ada duplikat.
- * F.S.: Node baru disisipkan di posisi yang tepat. */
-void InsertBST(BSTTree &T, InfotypePelamar data) {
-    InsertBSTRek(T.root, data);
-}
-
-/* B4 (wrapper)
- * I.S.: T terdefinisi.
- * F.S.: Mengembalikan pointer ke node dengan id, atau NULL. */
-AdrBST SearchBST(BSTTree T, char id[]) {
-    return SearchBSTRek(T.root, id);
-}
-
-/* B5 (wrapper)
- * I.S.: T terdefinisi.
- * F.S.: Jika id[] ditemukan, node dihapus (termasuk bila root) dan
- *       struktur BST tetap valid. Jika tidak ditemukan, T tidak berubah. */
-void DeleteBST(BSTTree &T, char id[]) {
-    DeleteBSTRek(T.root, id);
-}
-
-/* B6 (wrapper)
- * I.S.: T terdefinisi.
- * F.S.: Semua node dicetak in-order. */
-void PrintInOrderBST(BSTTree T) {
-    PrintInOrderRek(T.root);
-}
-
-/* Subprogram bantu BST */
-
-/* B7 - Rekursif
- * I.S.: data valid; tidak ada duplikat.
- * F.S.: Node baru disisipkan pada posisi tepat di subtree P. */
-void InsertBSTRek(AdrBST &P, InfotypePelamar data) {
-    if (P == NULL) {
-        AdrBST newNode = new NodeBST;
-        newNode->info = data;
-        newNode->left = NULL;
-        newNode->right = NULL;
-        P = newNode;
-    } else {
-        int cmp = strcmp(data.id_pelamar, P->info.id_pelamar);
-        if (cmp < 0) {
-            InsertBSTRek(P->left, data);
-        } else if (cmp > 0) {
-            InsertBSTRek(P->right, data);
-        }
-    }
-}
-
-/* B8 - Rekursif
- * I.S.: P adalah root subtree yang diperiksa.
- * F.S.: Mengembalikan pointer ke node dengan id, atau NULL. */
-AdrBST SearchBSTRek(AdrBST P, char id[]) {
-    if (P == NULL) {
-        return NULL;
-    }
-
-    int cmp = strcmp(id, P->info.id_pelamar);
-    if (cmp == 0) {
-        return P;
-    } else if (cmp < 0) {
-        return SearchBSTRek(P->left, id);
-    } else {
-        return SearchBSTRek(P->right, id);
-    }
-}
-
-/* B9 - Rekursif
- * I.S.: P adalah root subtree yang akan dicetak.
- * F.S.: Semua node di subtree P dicetak secara in-order. */
-void PrintInOrderRek(AdrBST P) {
-    if (P == NULL) {
-        return;
-    }
-
-    PrintInOrderRek(P->left);
-    printf("ID     : %s\n", P->info.id_pelamar);
-    printf("Nama   : %s\n", P->info.nama);
-    printf("Usia   : %d\n", P->info.usia);
-    printf("Pend.  : %s\n", P->info.pendidikan);
-    printf("Ahli   : %s\n", P->info.keahlian);
-    printf("--------\n");
-    PrintInOrderRek(P->right);
-}
-
-/* B10
- * I.S.: P tidak NULL.
- * F.S.: Mengembalikan pointer ke node paling kiri (nilai terkecil). */
-AdrBST FindMinBST(AdrBST P) {
-    AdrBST curr = P;
-    while (curr != NULL && curr->left != NULL) {
-        curr = curr->left;
-    }
-    return curr;
-}
-
-/* B11 - Rekursif
- * I.S.: P terdefinisi (bisa NULL); id[] adalah key yang dicari.
- * F.S.: Node dengan id_pelamar == id[] dihapus dan memori dibebaskan;
- *       pointer P diperbarui langsung (termasuk jika P adalah T.root). */
-void DeleteBSTRek(AdrBST &P, char id[]) {
-    if (P == NULL) {
-        return;
-    }
-
-    int cmp = strcmp(id, P->info.id_pelamar);
-    if (cmp < 0) {
-        DeleteBSTRek(P->left, id);
-    } else if (cmp > 0) {
-        DeleteBSTRek(P->right, id);
-    } else {
-        if (P->left == NULL && P->right == NULL) {
-            AdrBST temp = P;
-            P = NULL;
-            delete temp;
-        } else if (P->left == NULL || P->right == NULL) {
-            AdrBST temp = P;
-            P = (P->left != NULL) ? P->left : P->right;
-            delete temp;
-        } else {
-            AdrBST succ = FindMinBST(P->right);
-            char succId[10];
-            strcpy(succId, succ->info.id_pelamar);
-            P->info = succ->info;
-            DeleteBSTRek(P->right, succId);
-        }
-    }
-}
-
-/* Subprogram menu */
-
-void printHeader() {
-    /* I.S.: -
-     * F.S.: Header tercetak. */
-    printf("\n============================================\n");
-    printf("  JOB PORTAL AND APPLICANT MANAGEMENT SYSTEM\n");
-    printf("============================================\n");
-}
-
-void printMenuUtama() {
-    /* I.S.: -
-     * F.S.: Menu utama tercetak. */
-    printf("\n1. Kelola Pelamar\n");
-    printf("2. Kelola Lowongan\n");
-    printf("3. Kelola Lamaran\n");
-    printf("4. Pencarian Pelamar\n");
-    printf("0. Keluar\n");
-    printf("Masukkan pilihan: ");
-}
-
-void menuKelolaPelamar(ListPelamar &LP, BSTTree &T) {
-    /* I.S.: LP dan T terdefinisi.
-     * F.S.: Operasi pelamar dijalankan sesuai sub-pilihan dengan
-     *       menjaga sinkronisasi LP dan T. */
-    int pilihan = -1;
-    int ch;
-
-    do {
-        printf("\n--- KELOLA PELAMAR ---\n");
-        printf("1. Tambah Pelamar\n");
-        printf("2. Tampilkan Semua Pelamar\n");
-        printf("3. Ubah Data Pelamar\n");
-        printf("4. Hapus Pelamar\n");
-        printf("0. Kembali ke Menu Utama\n");
-        printf("Masukkan pilihan: ");
-
-        if (scanf("%d", &pilihan) != 1) {
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-            pilihan = -1;
-        } else {
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-        }
-
-        if (pilihan == 1) {
-            InfotypePelamar data;
-            printf("ID Pelamar  : ");
-            scanf(" %9s", data.id_pelamar);
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            if (FindPelamarById(LP, data.id_pelamar) != NULL) {
-                printf("ID pelamar sudah terdaftar. Penambahan dibatalkan.\n");
-            } else {
-                printf("Nama        : ");
-                scanf(" %49[^\n]", data.nama);
-                while ((ch = getchar()) != '\n' && ch != EOF) {
-                }
-
-                do {
-                    printf("Usia        : ");
-                    if (scanf("%d", &data.usia) != 1) {
-                        data.usia = 0;
-                    }
-                    while ((ch = getchar()) != '\n' && ch != EOF) {
-                    }
-                    if (data.usia <= 0) {
-                        printf("Usia harus berupa bilangan bulat positif (> 0). Silakan coba lagi.\n");
-                    }
-                } while (data.usia <= 0);
-
-                printf("Pendidikan  : ");
-                scanf(" %19[^\n]", data.pendidikan);
-                while ((ch = getchar()) != '\n' && ch != EOF) {
-                }
-
-                printf("Keahlian    : ");
-                scanf(" %49[^\n]", data.keahlian);
-                while ((ch = getchar()) != '\n' && ch != EOF) {
-                }
-
-                InsertLastPelamar(LP, data);
-                InsertBST(T, data);
-                printf("Pelamar berhasil ditambahkan.\n");
-            }
-        } else if (pilihan == 2) {
-            PrintListPelamar(LP);
-        } else if (pilihan == 3) {
-            char id[10];
-            printf("Masukkan ID Pelamar yang akan diubah: ");
-            scanf(" %9s", id);
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            AdrPelamar P = FindPelamarById(LP, id);
-            if (P == NULL) {
-                printf("Pelamar dengan ID %s tidak ditemukan.\n", id);
-            } else {
-                printf("Data ditemukan (ID %s dipertahankan).\n", P->info.id_pelamar);
-                printf("Nama baru       : ");
-                scanf(" %49[^\n]", P->info.nama);
-                while ((ch = getchar()) != '\n' && ch != EOF) {
-                }
-
-                do {
-                    printf("Usia baru       : ");
-                    if (scanf("%d", &P->info.usia) != 1) {
-                        P->info.usia = 0;
-                    }
-                    while ((ch = getchar()) != '\n' && ch != EOF) {
-                    }
-                    if (P->info.usia <= 0) {
-                        printf("Usia harus berupa bilangan bulat positif (> 0). Silakan coba lagi.\n");
-                    }
-                } while (P->info.usia <= 0);
-
-                printf("Pendidikan baru : ");
-                scanf(" %19[^\n]", P->info.pendidikan);
-                while ((ch = getchar()) != '\n' && ch != EOF) {
-                }
-
-                printf("Keahlian baru   : ");
-                scanf(" %49[^\n]", P->info.keahlian);
-                while ((ch = getchar()) != '\n' && ch != EOF) {
-                }
-
-                DeleteBST(T, P->info.id_pelamar);
-                InsertBST(T, P->info);
-                printf("Data pelamar berhasil diperbarui.\n");
-            }
-        } else if (pilihan == 4) {
-            char id[10];
-            printf("Masukkan ID Pelamar yang akan dihapus: ");
-            scanf(" %9s", id);
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            AdrPelamar P = FindPelamarById(LP, id);
-            if (P == NULL) {
-                printf("Pelamar dengan ID %s tidak ditemukan.\n", id);
-            } else {
-                InfotypePelamar out;
-                DeleteAllRelasi(P);
-                DeletePelamarById(LP, id, out);
-                DeleteBST(T, id);
-                printf("Pelamar %s (%s) berhasil dihapus.\n", out.nama, out.id_pelamar);
-            }
-        } else if (pilihan != 0) {
-            printf("Pilihan tidak valid. Silakan coba lagi.\n");
-        }
-    } while (pilihan != 0);
-}
-
-void menuKelolaLowongan(ListLowongan &LL, ListPelamar &LP) {
-    /* I.S.: LL dan LP terdefinisi.
-     * F.S.: Operasi lowongan dijalankan sesuai sub-pilihan. */
-    int pilihan = -1;
-    int ch;
-
-    do {
-        printf("\n--- KELOLA LOWONGAN ---\n");
-        printf("1. Tambah Lowongan\n");
-        printf("2. Tampilkan Semua Lowongan\n");
-        printf("3. Hapus Lowongan\n");
-        printf("0. Kembali ke Menu Utama\n");
-        printf("Masukkan pilihan: ");
-
-        if (scanf("%d", &pilihan) != 1) {
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-            pilihan = -1;
-        } else {
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-        }
-
-        if (pilihan == 1) {
-            InfotypeLowongan data;
-            printf("ID Lowongan   : ");
-            scanf(" %9s", data.id_lowongan);
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            if (FindLowonganById(LL, data.id_lowongan) != NULL) {
-                printf("ID lowongan sudah terdaftar. Penambahan dibatalkan.\n");
-            } else {
-                printf("Judul Posisi  : ");
-                scanf(" %49[^\n]", data.judul_posisi);
-                while ((ch = getchar()) != '\n' && ch != EOF) {
-                }
-
-                printf("Perusahaan    : ");
-                scanf(" %49[^\n]", data.perusahaan);
-                while ((ch = getchar()) != '\n' && ch != EOF) {
-                }
-
-                do {
-                    printf("Gaji          : ");
-                    if (scanf("%d", &data.gaji) != 1) {
-                        data.gaji = 0;
-                    }
-                    while ((ch = getchar()) != '\n' && ch != EOF) {
-                    }
-                    if (data.gaji <= 0) {
-                        printf("Gaji harus berupa bilangan bulat positif (> 0). Silakan coba lagi.\n");
-                    }
-                } while (data.gaji <= 0);
-
-                printf("Kategori      : ");
-                scanf(" %29[^\n]", data.kategori);
-                while ((ch = getchar()) != '\n' && ch != EOF) {
-                }
-
-                InsertFirstLowongan(LL, data);
-                printf("Lowongan berhasil ditambahkan.\n");
-            }
-        } else if (pilihan == 2) {
-            PrintListLowongan(LL);
-        } else if (pilihan == 3) {
-            char id[10];
-            printf("Masukkan ID Lowongan yang akan dihapus: ");
-            scanf(" %9s", id);
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            if (FindLowonganById(LL, id) == NULL) {
-                printf("Lowongan dengan ID %s tidak ditemukan.\n", id);
-            } else {
-                InfotypeLowongan out;
-                DeleteRelasiAllPelamar(LP, id);
-                DeleteLowonganById(LL, id, out);
-                printf("Lowongan %s (%s) berhasil dihapus.\n", out.judul_posisi, out.id_lowongan);
-            }
-        } else if (pilihan != 0) {
-            printf("Pilihan tidak valid. Silakan coba lagi.\n");
-        }
-    } while (pilihan != 0);
-}
-
-void menuKelolaLamaran(ListPelamar &LP, ListLowongan &LL) {
-    /* I.S.: LP dan LL terdefinisi.
-     * F.S.: Operasi lamaran dijalankan sesuai sub-pilihan. */
-    int pilihan = -1;
-    int ch;
-
-    do {
-        printf("\n--- KELOLA LAMARAN ---\n");
-        printf("1. Tambah Lamaran\n");
-        printf("2. Tampilkan Lamaran Berdasarkan Pelamar\n");
-        printf("3. Tampilkan Pelamar Berdasarkan Lowongan\n");
-        printf("4. Hapus Lamaran\n");
-        printf("0. Kembali ke Menu Utama\n");
-        printf("Masukkan pilihan: ");
-
-        if (scanf("%d", &pilihan) != 1) {
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-            pilihan = -1;
-        } else {
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-        }
-
-        if (pilihan == 1) {
-            char idPelamar[10];
-            char idLowongan[10];
-
-            printf("Masukkan ID Pelamar  : ");
-            scanf(" %9s", idPelamar);
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            printf("Masukkan ID Lowongan : ");
-            scanf(" %9s", idLowongan);
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            AdrPelamar P = FindPelamarById(LP, idPelamar);
-            AdrLowongan L = FindLowonganById(LL, idLowongan);
-
-            if (P == NULL || L == NULL) {
-                if (P == NULL) {
-                    printf("Pelamar dengan ID %s tidak ditemukan.\n", idPelamar);
-                }
-                if (L == NULL) {
-                    printf("Lowongan dengan ID %s tidak ditemukan.\n", idLowongan);
-                }
-                printf("Pengajuan lamaran dibatalkan.\n");
-            } else if (IsAlreadyApplied(P, idLowongan)) {
-                printf("Pelamar %s sudah pernah melamar ke lowongan %s.\n",
-                       P->info.id_pelamar, L->info.id_lowongan);
-            } else {
-                InsertRelasi(P, L);
-                printf("Lamaran berhasil ditambahkan.\n");
-            }
-        } else if (pilihan == 2) {
-            char idPelamar[10];
-            printf("Masukkan ID Pelamar: ");
-            scanf(" %9s", idPelamar);
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            AdrPelamar P = FindPelamarById(LP, idPelamar);
-            if (P == NULL) {
-                printf("Pelamar dengan ID %s tidak ditemukan.\n", idPelamar);
-            } else {
-                PrintLamaranPelamar(P);
-            }
-        } else if (pilihan == 3) {
-            char idLowongan[10];
-            printf("Masukkan ID Lowongan: ");
-            scanf(" %9s", idLowongan);
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            AdrLowongan L = FindLowonganById(LL, idLowongan);
-            if (L == NULL) {
-                printf("Lowongan dengan ID %s tidak ditemukan.\n", idLowongan);
-            } else {
-                PrintPelamarLowongan(LP, idLowongan);
-            }
-        } else if (pilihan == 4) {
-            char idPelamar[10];
-            char idLowongan[10];
-
-            printf("Masukkan ID Pelamar  : ");
-            scanf(" %9s", idPelamar);
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            AdrPelamar P = FindPelamarById(LP, idPelamar);
-            if (P == NULL) {
-                printf("Pelamar dengan ID %s tidak ditemukan.\n", idPelamar);
-            } else {
-                printf("Masukkan ID Lowongan : ");
-                scanf(" %9s", idLowongan);
-                while ((ch = getchar()) != '\n' && ch != EOF) {
-                }
-
-                if (!IsAlreadyApplied(P, idLowongan)) {
-                    printf("Relasi lamaran ke lowongan %s tidak ditemukan.\n", idLowongan);
-                } else {
-                    DeleteRelasi(P, idLowongan);
-                    printf("Lamaran berhasil dihapus.\n");
-                }
-            }
-        } else if (pilihan != 0) {
-            printf("Pilihan tidak valid. Silakan coba lagi.\n");
-        }
-    } while (pilihan != 0);
-}
-
-void menuPencarian(BSTTree T) {
-    /* I.S.: T terdefinisi.
-     * F.S.: Hasil pencarian ditampilkan. */
-    int pilihan = -1;
-    int ch;
-
-    do {
-        printf("\n--- PENCARIAN PELAMAR (BST) ---\n");
-        printf("1. Cari Pelamar Berdasarkan ID\n");
-        printf("2. Tampilkan Seluruh Pelamar Berdasarkan Urutan ID\n");
-        printf("0. Kembali ke Menu Utama\n");
-        printf("Masukkan pilihan: ");
-
-        if (scanf("%d", &pilihan) != 1) {
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-            pilihan = -1;
-        } else {
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-        }
-
-        if (pilihan == 1) {
-            char id[10];
-            printf("Masukkan ID Pelamar: ");
-            scanf(" %9s", id);
-            while ((ch = getchar()) != '\n' && ch != EOF) {
-            }
-
-            AdrBST hasil = SearchBST(T, id);
-            if (hasil == NULL) {
-                printf("Pelamar dengan ID %s tidak ditemukan.\n", id);
-            } else {
-                printf("Data pelamar ditemukan:\n");
-                printf("ID     : %s\n", hasil->info.id_pelamar);
-                printf("Nama   : %s\n", hasil->info.nama);
-                printf("Usia   : %d\n", hasil->info.usia);
-                printf("Pend.  : %s\n", hasil->info.pendidikan);
-                printf("Ahli   : %s\n", hasil->info.keahlian);
-            }
-        } else if (pilihan == 2) {
-            if (IsEmptyBST(T)) {
-                printf("Data pelamar pada BST kosong.\n");
-            } else {
-                PrintInOrderBST(T);
-            }
-        } else if (pilihan != 0) {
-            printf("Pilihan tidak valid. Silakan coba lagi.\n");
-        }
-    } while (pilihan != 0);
 }
